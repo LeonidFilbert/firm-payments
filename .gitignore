@@ -24,3 +24,6 @@
 # Ignore key files for decrypting credentials and more.
 /config/*.key
 
+
+# The task brief. Kept locally, not part of the solution.
+/firm-payments-spec.pdf
