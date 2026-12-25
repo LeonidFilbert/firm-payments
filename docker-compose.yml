@@ -1,0 +1,22 @@
+name: firm-payments
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: firm_payments
+      POSTGRES_PASSWORD: firm_payments
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: during first-time init the server only listens on its socket,
+      # so a socket check would pass before connections are accepted.
+      test: pg_isready -h 127.0.0.1 -U firm_payments
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+volumes:
+  postgres_data:

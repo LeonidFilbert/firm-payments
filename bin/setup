@@ -20,7 +20,11 @@ FileUtils.chdir APP_ROOT do
   #   FileUtils.cp "config/database.yml.sample", "config/database.yml"
   # end
 
-  puts "\n== Preparing database =="
+  puts "\n== Starting Postgres =="
+  system! "docker compose up --detach --wait"
+
+  # Creates, migrates and seeds development, and creates and migrates test.
+  puts "\n== Preparing databases =="
   system! "bin/rails db:prepare"
   system! "bin/rails db:reset" if ARGV.include?("--reset")
 
