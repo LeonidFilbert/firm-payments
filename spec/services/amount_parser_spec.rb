@@ -10,8 +10,9 @@ RSpec.describe AmountParser do
       "0.01" => 1,
       "0.1" => 10,
       "0.10" => 10,
+      "0.50" => 50,
+      "10" => 1_000,
       "1.05" => 105,
-      "007" => 700, # leading zeros are decimal, not octal
       "19.99" => 1_999, # (19.99 * 100).to_i is 1998 with floats
       "1.15" => 115, # (1.15 * 100).to_i is 114 with floats
       "21474836.47" => 2_147_483_647 # largest value the column holds
@@ -21,7 +22,7 @@ RSpec.describe AmountParser do
       end
     end
 
-    malformed = "must be a decimal string with at most 2 decimal places"
+    malformed = "must be a decimal string with at most 2 decimal places and no leading zeros"
     zero = "must be greater than zero"
     too_large = "is too large"
 
@@ -32,6 +33,10 @@ RSpec.describe AmountParser do
       [ "21474836.48", too_large ],
       [ "21474837", too_large ],
       [ "9" * 100, too_large ],
+      [ "007", malformed ],
+      [ "00", malformed ],
+      [ "00.50", malformed ],
+      [ "01.50", malformed ],
       [ "1.234", malformed ],
       [ "1.000", malformed ],
       [ "-5", malformed ],

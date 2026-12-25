@@ -3,12 +3,14 @@
 module AmountParser
   class InvalidAmount < StandardError; end
 
-  FORMAT = /\A\d+(\.\d{1,2})?\z/
+  # Digits, optionally a dot and one or two digits, no leading zeros unless the
+  # integer part is a single zero, no sign, no spaces, no exponent.
+  FORMAT = /\A(0|[1-9]\d*)(\.\d{1,2})?\z/
   MAX_CENTS = 2**31 - 1 # amount_cents is a 4-byte INTEGER
 
   def self.to_cents(value)
     unless value.is_a?(String) && value.valid_encoding? && value.match?(FORMAT)
-      raise InvalidAmount, "must be a decimal string with at most 2 decimal places"
+      raise InvalidAmount, "must be a decimal string with at most 2 decimal places and no leading zeros"
     end
 
     dollars, fraction = value.split(".")
