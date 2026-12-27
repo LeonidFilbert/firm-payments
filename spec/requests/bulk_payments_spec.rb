@@ -75,6 +75,12 @@ RSpec.describe "POST /bulk_payments", type: :request do
     expect_denied("payments[0] must be an object")
   end
 
+  it "names the entry when every entry is null" do
+    body = { payer_firm_uuid: pinecrest.uuid, payments: [ nil ] }.to_json
+    post "/bulk_payments", params: body, headers: { "CONTENT_TYPE" => "application/json" }
+    expect_denied("payments[0] must be an object")
+  end
+
   { "{}" => "payer_firm_uuid must be a uuid", "[]" => "body must be a JSON object", "null" => "body must be a JSON object" }.each do |body, error|
     it "denies the body #{body}" do
       post "/bulk_payments", params: body, headers: { "CONTENT_TYPE" => "application/json" }

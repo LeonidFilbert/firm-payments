@@ -32,7 +32,7 @@ class CreateBulkPayment
   # Everything here runs before the first database call.
   def validated_lines
     deny!("payer_firm_uuid must be a uuid") unless uuid?(@payer_uuid)
-    deny!("payments must be a non-empty list") unless @payments.is_a?(Array) && @payments.any?
+    deny!("payments must be a non-empty list") if !@payments.is_a?(Array) || @payments.empty?
     deny!("payments must have at most #{MAX_PAYMENTS} entries") if @payments.size > MAX_PAYMENTS
 
     @payments.each_with_index.map { |payment, index| validated_line(payment, "payments[#{index}]") }
