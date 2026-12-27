@@ -79,5 +79,12 @@ RSpec.describe AmountParser do
         expect { described_class.to_cents(input) }.to raise_error(described_class::InvalidAmount, message)
       end
     end
+
+    it "rejects ten million digits without converting them" do
+      amount = "9" * 10_000_000
+      Timeout.timeout(1) do # converting them takes well over a second
+        expect { described_class.to_cents(amount) }.to raise_error(described_class::InvalidAmount, too_large)
+      end
+    end
   end
 end
