@@ -32,6 +32,7 @@ class CreateBulkPayment
   # Everything here runs before the first database call.
   def validated_lines
     deny!("payer_firm_uuid must be a uuid") unless uuid?(@payer_uuid)
+    @payer_uuid = @payer_uuid.downcase # uuids are case insensitive, the text column isn't
     deny!("payments must be a non-empty list") if !@payments.is_a?(Array) || @payments.empty?
     deny!("payments must have at most #{MAX_PAYMENTS} entries") if @payments.size > MAX_PAYMENTS
 
@@ -43,6 +44,7 @@ class CreateBulkPayment
     payee_uuid, amount, description = payment.values_at("payee_firm_uuid", "amount", "description")
 
     deny!("#{at}.payee_firm_uuid must be a uuid") unless uuid?(payee_uuid)
+    payee_uuid = payee_uuid.downcase
     deny!("#{at}.payee_firm_uuid is the payer, a firm can't pay itself") if payee_uuid == @payer_uuid
     deny!("#{at}.description must be text") unless storable_text?(description)
 

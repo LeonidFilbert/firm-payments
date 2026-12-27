@@ -66,6 +66,11 @@ RSpec.describe CreateBulkPayment do
       expect(Payment.find(result.payment_ids).map(&:description)).to eq([ "", "  fee " ])
     end
 
+    it "finds firms by uuid in any case, and folds the same payee across cases" do
+      pay(payment(alice.uuid.upcase, "1"), payment(alice, "2"), from: payer.uuid.upcase)
+      expect([ payer, alice ].map { |firm| firm.reload.balance_cents }).to eq([ 97_00, 8_00 ])
+    end
+
     it "accepts the maximum number of payments" do
       result = pay(*Array.new(described_class::MAX_PAYMENTS) { payment(alice, "0.01") })
 
@@ -129,6 +134,10 @@ RSpec.describe CreateBulkPayment do
 
     it "denies a firm paying itself" do
       expect_denied_without_sql(/payments\[1\].*can't pay itself/) { pay(payment(alice, "1"), payment(payer, "1")) }
+    end
+
+    it "denies a firm paying itself in a different case" do
+      expect_denied_without_sql(/can't pay itself/) { pay(payment(payer.uuid.upcase, "1")) }
     end
 
     it "denies more than the maximum number of payments" do
