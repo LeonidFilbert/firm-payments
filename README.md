@@ -157,11 +157,11 @@ How much time did you spend on this task?
 
 - [ ] Less than 3h
 - [ ] 3h to 6h
-- [ ] More than 6h (how long?)
+- [x] More than 6h (about 7 to 8 hours over two days with breaks, a third of it on the concurrency work and the review fixes)
 
 How proud are you of your work?
 
-- [ ] Very proud
+- [x] Very proud
 - [ ] Fairly proud
 - [ ] Good enough
 - [ ] Somewhat disappointed
