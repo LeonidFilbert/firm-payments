@@ -94,6 +94,7 @@ The columns and types are the brief's. The constraints are mine: a unique index 
 ## Assumptions
 
 - **At most 1000 payments per request.** The number is mine, not the brief's. The count decides how many rows get locked and for how long, so more than that is a 422 before any database work.
+- **An empty payments list is a 422.** The brief doesn't say, and a request that pays nobody is more likely a client bug than something to answer with a 201.
 - **Body size is a separate limit, and it isn't in the app.** A huge body does make the locks last longer: 1000 payments took 46 ms with 10-byte descriptions and about 1.6 s with 100 KB ones. The app can't see the body until it has already read it, so I'd stop this at the proxy.
 - **A firm can't pay itself.** It would move no money and only record something that never happened. It would also let the guard check a net amount that's smaller than what was asked for.
 - **uuids match in any case.** A uuid is case insensitive by its own format, so the lookup is too. The service lowercases its input, which assumes the stored uuids are lowercase. The real fix would be a `uuid` column, but the brief fixes it as text.
@@ -134,7 +135,7 @@ To check the specs themselves, I broke the service in seven ways and ran them ag
 
 ## How I used AI
 
-I used one tool, Claude Code, for the whole project. I made the design decisions and it wrote the code, specs and experiments in small steps that I reviewed. When I wasn't sure, I asked for options and measurements before choosing. The locking design came out of that. `CLAUDE.md` has the working rules, and the exported session transcripts are in `ai-logs/`.
+I used one tool, Claude Code, for the whole project. I made the design decisions and it wrote the code, specs and experiments in small steps that I reviewed, each step its own commit, so the history reads as the record of the work. When I wasn't sure, I asked for options and measurements before choosing. The locking design came out of that. `CLAUDE.md` has the working rules, and the exported session transcripts are in `ai-logs/`.
 
 The branch also went through Claude Code's multi-agent review, which reported seven findings. All seven held up when checked against the running code, apart from one detail.
 
