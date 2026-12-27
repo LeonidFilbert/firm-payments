@@ -1,6 +1,6 @@
 # AI session logs
 
-Raw Claude Code exports, unedited. The names are Claude Code's own: export date and time, then the opening line, which is the same in both.
+Transcripts exported from Claude Code, unedited. The export shortens long command output by itself, which is what the "+N lines" markers are. The names are Claude Code's own: export date and time, then the opening line, which is the same in both.
 
 | File | What it is |
 |---|---|

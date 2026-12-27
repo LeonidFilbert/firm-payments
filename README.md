@@ -134,7 +134,7 @@ To check the specs themselves, I broke the service in seven ways and ran them ag
 
 ## How I used AI
 
-I used one tool, Claude Code, for the whole project. I made the design decisions and it wrote the code, specs and experiments in small steps that I reviewed. When I wasn't sure, I asked for options and measurements before choosing. The locking design came out of that. `CLAUDE.md` has the working rules, and the raw session logs are part of the submission.
+I used one tool, Claude Code, for the whole project. I made the design decisions and it wrote the code, specs and experiments in small steps that I reviewed. When I wasn't sure, I asked for options and measurements before choosing. The locking design came out of that. `CLAUDE.md` has the working rules, and the exported session transcripts are in `ai-logs/`.
 
 The branch also went through Claude Code's multi-agent review, which reported seven findings. All seven held up when checked against the running code, apart from one detail.
 
