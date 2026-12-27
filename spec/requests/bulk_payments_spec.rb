@@ -69,10 +69,36 @@ RSpec.describe "POST /bulk_payments", type: :request do
     expect_denied("payments[3] must be an object")
   end
 
-  [ "{}", "[]", "" ].each do |body|
-    it "denies the body #{body.inspect}" do
+  it "denies a null entry instead of dropping it" do
+    body = { payer_firm_uuid: pinecrest.uuid, payments: [ nil, sample_payments.first ] }.to_json
+    post "/bulk_payments", params: body, headers: { "CONTENT_TYPE" => "application/json" }
+    expect_denied("payments[0] must be an object")
+  end
+
+  { "{}" => "payer_firm_uuid must be a uuid", "[]" => "body must be a JSON object", "null" => "body must be a JSON object" }.each do |body, error|
+    it "denies the body #{body}" do
       post "/bulk_payments", params: body, headers: { "CONTENT_TYPE" => "application/json" }
-      expect_denied("payer_firm_uuid must be a uuid")
+      expect_denied(error)
     end
+  end
+
+  # Rails also parses application/json, for its request log, so cover both content types.
+  [ [ "{", "application/json" ], [ "{", "text/plain" ], [ "", "application/json" ] ].each do |body, content_type|
+    it "answers 400 with no body to #{body.inspect} sent as #{content_type}" do
+      post "/bulk_payments", params: body, headers: { "CONTENT_TYPE" => content_type }
+
+      expect(response).to have_http_status(400)
+      expect(response.body).to be_empty
+      expect(balances).to eq([ 5_000_000, 50_000, 200_000 ])
+      expect(Payment.count).to eq(0)
+    end
+  end
+
+  it "accepts valid JSON whatever the content type says" do
+    body = { payer_firm_uuid: pinecrest.uuid, payments: sample_payments }.to_json
+    post "/bulk_payments", params: body, headers: { "CONTENT_TYPE" => "text/plain" }
+
+    expect(response).to have_http_status(201)
+    expect(balances).to eq([ 3_674_875, 170_075, 1_405_050 ])
   end
 end
