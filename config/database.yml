@@ -15,19 +15,21 @@
 default: &default
   adapter: postgresql
   encoding: unicode
-  # Defaults match docker-compose.yml. Port 5433 keeps the app off any Postgres
-  # already running on 5432.
-  host: <%= ENV.fetch("DB_HOST", "localhost") %>
-  port: <%= ENV.fetch("DB_PORT", 5433) %>
-  username: <%= ENV.fetch("DB_USERNAME", "firm_payments") %>
-  password: <%= ENV.fetch("DB_PASSWORD", "firm_payments") %>
   # For details on connection pooling, see Rails configuration guide
   # https://guides.rubyonrails.org/configuring.html#database-pooling
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
 
+# Development and test only, so production can never pick these up. The defaults match
+# docker-compose.yml. Port 5433 keeps the app off any Postgres already running on 5432.
+local: &local
+  <<: *default
+  host: <%= ENV.fetch("DB_HOST", "localhost") %>
+  port: <%= ENV.fetch("DB_PORT", 5433) %>
+  username: <%= ENV.fetch("DB_USERNAME", "firm_payments") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "firm_payments") %>
 
 development:
-  <<: *default
+  <<: *local
   database: firm_payments_development
 
   # Schema search path. The server defaults to $user,public
@@ -43,31 +45,10 @@ development:
 # re-generated from your development database when you run "rake".
 # Do not set this db to the same as development or production.
 test:
-  <<: *default
+  <<: *local
   database: firm_payments_test
 
-# As with config/credentials.yml, you never want to store sensitive information,
-# like your database password, in your source code. If your source code is
-# ever seen by anyone, they now have access to your database.
-#
-# Instead, provide the password or a full connection URL as an environment
-# variable when you boot the app. For example:
-#
-#   DATABASE_URL="postgres://myuser:mypass@localhost/somedatabase"
-#
-# If the connection URL is provided in the special DATABASE_URL environment
-# variable, Rails will automatically merge its configuration values on top of
-# the values provided in this file. Alternatively, you can specify a connection
-# URL environment variable explicitly:
-#
-#   production:
-#     url: <%= ENV["MY_APP_DATABASE_URL"] %>
-#
-# Read https://guides.rubyonrails.org/configuring.html#configuring-a-database
-# for a full overview on how database connection configuration can be specified.
-#
+# Production is configured by DATABASE_URL alone.
 production:
   <<: *default
-  database: firm_payments_production
-  username: firm_payments
-  password: <%= ENV["FIRM_PAYMENTS_DATABASE_PASSWORD"] %>
+  url: <%= ENV["DATABASE_URL"] %>
