@@ -20,6 +20,10 @@ RSpec.describe AmountParser do
       it "parses #{input.inspect} as #{cents}" do
         expect(described_class.to_cents(input)).to eq(cents).and be_an(Integer)
       end
+
+      it "gets #{cents} back after formatting it" do
+        expect(described_class.to_cents(AmountFormatter.to_dollars(cents))).to eq(cents)
+      end
     end
 
     malformed = "must be a decimal string with at most 2 decimal places and no leading zeros"
