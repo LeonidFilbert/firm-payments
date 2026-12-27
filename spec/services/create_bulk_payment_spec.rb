@@ -55,6 +55,17 @@ RSpec.describe CreateBulkPayment do
       expect(pay(payment(alice, "100")).payer_balance_cents).to eq(0)
     end
 
+    it "can fill a payee to exactly the maximum balance" do
+      nearly_full = create_firm(AmountParser::MAX_CENTS - 1)
+      pay(payment(nearly_full, "0.01"))
+      expect(nearly_full.reload.balance_cents).to eq(AmountParser::MAX_CENTS)
+    end
+
+    it "keeps descriptions exactly as sent, empty and untrimmed included" do
+      result = pay(payment(alice, "1", ""), payment(alice, "1", "  fee "))
+      expect(Payment.find(result.payment_ids).map(&:description)).to eq([ "", "  fee " ])
+    end
+
     it "accepts the maximum number of payments" do
       result = pay(*Array.new(described_class::MAX_PAYMENTS) { payment(alice, "0.01") })
 
@@ -74,8 +85,19 @@ RSpec.describe CreateBulkPayment do
   end
 
   describe "denied by the database state" do
-    it "denies everything when the total is one cent too much" do
-      expect_denied("insufficient funds") { pay(payment(alice, "100"), payment(bob, "0.01")) }
+    # Each request here has a payee the update does credit, so there is a partial move to undo.
+    it "denies everything when the payer can afford each payment but not the total" do
+      expect_denied("insufficient funds") { pay(payment(alice, "60"), payment(bob, "40.01")) }
+    end
+
+    it "denies everything when one payee would go over the maximum balance" do
+      nearly_full = create_firm(AmountParser::MAX_CENTS - 1)
+      expect_denied("a payee's balance would exceed the maximum") { pay(payment(alice, "1"), payment(nearly_full, "0.02")) }
+    end
+
+    it "reports insufficient funds when the total and a payee's maximum are both exceeded" do
+      nearly_full = create_firm(AmountParser::MAX_CENTS - 1)
+      expect_denied("insufficient funds") { pay(payment(alice, "100"), payment(nearly_full, "0.02")) }
     end
 
     it "denies a total larger than an INTEGER can hold" do
@@ -94,24 +116,6 @@ RSpec.describe CreateBulkPayment do
       unknown = SecureRandom.uuid
       expect_denied("unknown firm: #{unknown}") { pay(payment(alice, "1"), from: unknown) }
     end
-
-    it "denies a credit that would overflow the payee's balance" do
-      full = create_firm(2**31 - 1)
-      expect_denied("a payee's balance would exceed the maximum") { pay(payment(alice, "1"), payment(full, "0.01")) }
-    end
-  end
-
-  it "fails loudly, not as Denied, when a payee is not credited" do
-    # A trigger that skips the row is the only way to get here with a locked payee.
-    Firm.connection.execute(<<~SQL)
-      CREATE FUNCTION skip_row() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NULL; END';
-      CREATE TRIGGER skip_bob BEFORE UPDATE ON firms FOR EACH ROW WHEN (OLD.id = #{bob.id}) EXECUTE FUNCTION skip_row();
-    SQL
-    before = state
-
-    expect { pay(payment(alice, "1"), payment(bob, "1")) }
-      .to raise_error(RuntimeError, "payees not credited, firm ids: #{bob.id}")
-    expect(state).to eq(before)
   end
 
   describe "denied before any database call" do

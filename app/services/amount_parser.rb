@@ -6,7 +6,7 @@ module AmountParser
   # Digits, optionally a dot and one or two digits, no leading zeros unless the
   # integer part is a single zero, no sign, no spaces, no exponent.
   FORMAT = /\A(0|[1-9]\d*)(\.\d{1,2})?\z/
-  MAX_CENTS = 2**31 - 1 # amount_cents is a 4-byte INTEGER
+  MAX_CENTS = 2**31 - 1 # amount_cents and balance_cents are 4-byte INTEGERs
 
   def self.to_cents(value)
     unless value.is_a?(String) && value.valid_encoding? && value.match?(FORMAT)

@@ -69,28 +69,28 @@ class CreateBulkPayment
                   .transform_values { |payee_lines| payee_lines.sum(&:amount_cents) }
     deltas[payer_id] = -lines.sum(&:amount_cents)
 
+    # The update skips rows it can't apply, so only this transaction undoes a partial
+    # move: any missing firm has to raise. The lock step already proved they all exist,
+    # which leaves one reason each. The payer goes first, so its reason wins.
     balances = apply_deltas(deltas)
     deny!("insufficient funds") unless balances.key?(payer_id)
-
-    # Payees are locked and only gain money, so a missing one is a bug, not a bad request.
-    missing = deltas.keys - balances.keys
-    raise "payees not credited, firm ids: #{missing.join(', ')}" if missing.any?
+    deny!("a payee's balance would exceed the maximum") if balances.size < deltas.size
 
     balances.fetch(payer_id)
   end
 
+  # Returns new balances by firm id. A row updates only when its new balance fits the
+  # column; bigint keeps the addition itself from overflowing before the check runs.
   def apply_deltas(deltas)
     placeholders = Array.new(deltas.size, "(?, ?)").join(", ")
-    sql = Firm.sanitize_sql_array([ <<~SQL, *deltas.to_a.flatten ])
+    sql = Firm.sanitize_sql_array([ <<~SQL, *deltas.to_a.flatten, AmountParser::MAX_CENTS ])
       UPDATE firms
       SET balance_cents = firms.balance_cents + deltas.cents
       FROM (VALUES #{placeholders}) AS deltas (firm_id, cents)
-      WHERE firms.id = deltas.firm_id AND firms.balance_cents + deltas.cents >= 0
+      WHERE firms.id = deltas.firm_id AND firms.balance_cents::bigint + deltas.cents BETWEEN 0 AND ?
       RETURNING firms.id, firms.balance_cents
     SQL
     Firm.connection.select_rows(sql, "Move money").to_h
-  rescue ActiveRecord::RangeError
-    deny!("a payee's balance would exceed the maximum")
   end
 
   def insert_payments(ids, lines)
