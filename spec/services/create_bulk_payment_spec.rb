@@ -90,9 +90,11 @@ RSpec.describe CreateBulkPayment do
       expect_denied("insufficient funds") { pay(payment(alice, "60"), payment(bob, "40.01")) }
     end
 
-    it "denies everything when one payee would go over the maximum balance" do
-      nearly_full = create_firm(AmountParser::MAX_CENTS - 1)
-      expect_denied("a payee's balance would exceed the maximum") { pay(payment(alice, "1"), payment(nearly_full, "0.02")) }
+    it "denies everything and names each payee that would go over the maximum balance" do
+      full = [ create_firm(AmountParser::MAX_CENTS - 1), create_firm(AmountParser::MAX_CENTS) ]
+      expect_denied("payee balance would exceed the maximum: #{full.map(&:uuid).join(', ')}") do
+        pay(payment(alice, "1"), payment(full[0], "0.02"), payment(full[1], "0.01"))
+      end
     end
 
     it "reports insufficient funds when the total and a payee's maximum are both exceeded" do

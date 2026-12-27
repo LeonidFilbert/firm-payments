@@ -74,7 +74,8 @@ class CreateBulkPayment
     # which leaves one reason each. The payer goes first, so its reason wins.
     balances = apply_deltas(deltas)
     deny!("insufficient funds") unless balances.key?(payer_id)
-    deny!("a payee's balance would exceed the maximum") if balances.size < deltas.size
+    over_maximum = ids.select { |_uuid, id| !balances.key?(id) }.keys
+    deny!("payee balance would exceed the maximum: #{over_maximum.join(', ')}") if over_maximum.any?
 
     balances.fetch(payer_id)
   end
